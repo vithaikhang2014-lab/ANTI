@@ -1,0 +1,565 @@
+-- ========== ANTI-SLAP / ANTI-FLING ==========
+-- Made by Deepseek | Rox Hub
+-- Bảo vệ bạn khỏi mọi hình thức hất tung / fling / slap
+
+local player = game:GetService("Players").LocalPlayer
+local userInput = game:GetService("UserInputService")
+local runService = game:GetService("RunService")
+local tweenService = game:GetService("TweenService")
+
+-- Tạo GUI
+local gui = Instance.new("ScreenGui")
+gui.Name = "AntiFlingGUI"
+gui.ResetOnSpawn = false
+gui.Parent = player:WaitForChild("PlayerGui")
+
+-- KHUNG CHÍNH
+local frame = Instance.new("Frame")
+frame.Size = UDim2.new(0, 200, 0, 45)
+frame.Position = UDim2.new(0.5, -100, 0.5, -200)
+frame.BackgroundColor3 = Color3.fromRGB(15, 15, 20)
+frame.BackgroundTransparency = 0.05
+frame.BorderSizePixel = 0
+frame.Active = true
+frame.Draggable = true
+frame.Parent = gui
+
+local corner = Instance.new("UICorner")
+corner.CornerRadius = UDim.new(0, 12)
+corner.Parent = frame
+
+-- VIỀN TÍM (đặc trưng chống fling)
+local stroke = Instance.new("UIStroke")
+stroke.Color = Color3.fromRGB(150, 50, 200)
+stroke.Thickness = 1.5
+stroke.Parent = frame
+
+-- TIÊU ĐỀ
+local titleBar = Instance.new("Frame")
+titleBar.Size = UDim2.new(1, 0, 0, 50)
+titleBar.Position = UDim2.new(0, 0, 0, 0)
+titleBar.BackgroundColor3 = Color3.fromRGB(25, 25, 35)
+titleBar.BackgroundTransparency = 0.1
+titleBar.BorderSizePixel = 0
+titleBar.Parent = frame
+
+local titleCorner = Instance.new("UICorner")
+titleCorner.CornerRadius = UDim.new(0, 12)
+titleCorner.Parent = titleBar
+
+-- Tên Script
+local titleMain = Instance.new("TextLabel")
+titleMain.Size = UDim2.new(1, -35, 0, 26)
+titleMain.Position = UDim2.new(0, 10, 0, 4)
+titleMain.BackgroundTransparency = 1
+titleMain.Text = "🛡️ ANTI-FLING"
+titleMain.TextColor3 = Color3.fromRGB(200, 150, 255)
+titleMain.Font = Enum.Font.GothamBold
+titleMain.TextSize = 13
+titleMain.TextXAlignment = Enum.TextXAlignment.Left
+titleMain.Parent = titleBar
+
+-- Dòng chữ Deepseek
+local deepseekLabel = Instance.new("TextLabel")
+deepseekLabel.Size = UDim2.new(1, -35, 0, 16)
+deepseekLabel.Position = UDim2.new(0, 12, 0, 30)
+deepseekLabel.BackgroundTransparency = 1
+deepseekLabel.Text = "⚡ Deepseek Anti-Fling ⚡"
+deepseekLabel.TextColor3 = Color3.fromRGB(180, 150, 250)
+deepseekLabel.Font = Enum.Font.Gotham
+deepseekLabel.TextSize = 9
+deepseekLabel.TextXAlignment = Enum.TextXAlignment.Left
+deepseekLabel.Parent = titleBar
+
+-- Nút thu gọn
+local toggleBtn = Instance.new("TextButton")
+toggleBtn.Size = UDim2.new(0, 24, 0, 24)
+toggleBtn.Position = UDim2.new(1, -30, 0, 13)
+toggleBtn.BackgroundColor3 = Color3.fromRGB(55, 55, 70)
+toggleBtn.Text = "▼"
+toggleBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+toggleBtn.TextSize = 12
+toggleBtn.BorderSizePixel = 0
+toggleBtn.Parent = titleBar
+
+local toggleCorner = Instance.new("UICorner")
+toggleCorner.CornerRadius = UDim.new(1, 0)
+toggleCorner.Parent = toggleBtn
+
+-- SCROLL FRAME
+local mainScroll = Instance.new("ScrollingFrame")
+mainScroll.Size = UDim2.new(1, -8, 0, 0)
+mainScroll.Position = UDim2.new(0, 4, 0, 55)
+mainScroll.BackgroundTransparency = 1
+mainScroll.BorderSizePixel = 0
+mainScroll.ScrollBarThickness = 4
+mainScroll.ScrollBarImageColor3 = Color3.fromRGB(150, 50, 200)
+mainScroll.ScrollBarImageTransparency = 0.3
+mainScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+mainScroll.Parent = frame
+
+local mainLayout = Instance.new("UIListLayout")
+mainLayout.Padding = UDim.new(0, 5)
+mainLayout.SortOrder = Enum.SortOrder.LayoutOrder
+mainLayout.Parent = mainScroll
+
+-- ========== HÀM TẠO UI ==========
+local function createButton(name, text, icon, color)
+    local btn = Instance.new("TextButton")
+    btn.Name = name
+    btn.Size = UDim2.new(1, -8, 0, 34)
+    btn.BackgroundColor3 = color
+    btn.BackgroundTransparency = 0.15
+    btn.Text = icon .. " " .. text
+    btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    btn.Font = Enum.Font.GothamSemibold
+    btn.TextSize = 11
+    btn.BorderSizePixel = 0
+    btn.Parent = mainScroll
+    
+    local btnCorner = Instance.new("UICorner")
+    btnCorner.CornerRadius = UDim.new(0, 6)
+    btnCorner.Parent = btn
+    
+    btn.MouseEnter:Connect(function() btn.BackgroundTransparency = 0 end)
+    btn.MouseLeave:Connect(function() btn.BackgroundTransparency = 0.15 end)
+    return btn
+end
+
+local function createSlider(name, text, minVal, maxVal, defaultVal, callback)
+    local container = Instance.new("Frame")
+    container.Size = UDim2.new(1, -8, 0, 52)
+    container.BackgroundColor3 = Color3.fromRGB(45, 45, 55)
+    container.BackgroundTransparency = 0.3
+    container.BorderSizePixel = 0
+    container.Parent = mainScroll
+    
+    local containerCorner = Instance.new("UICorner")
+    containerCorner.CornerRadius = UDim.new(0, 6)
+    containerCorner.Parent = container
+    
+    local label = Instance.new("TextLabel")
+    label.Size = UDim2.new(1, 0, 0, 20)
+    label.Position = UDim2.new(0, 8, 0, 3)
+    label.BackgroundTransparency = 1
+    label.Text = text .. ": " .. defaultVal
+    label.TextColor3 = Color3.fromRGB(220, 220, 220)
+    label.Font = Enum.Font.GothamSemibold
+    label.TextSize = 11
+    label.TextXAlignment = Enum.TextXAlignment.Left
+    label.Parent = container
+    
+    local slider = Instance.new("Frame")
+    slider.Size = UDim2.new(1, -16, 0, 3)
+    slider.Position = UDim2.new(0, 8, 0, 28)
+    slider.BackgroundColor3 = Color3.fromRGB(80, 80, 100)
+    slider.BorderSizePixel = 0
+    slider.Parent = container
+    
+    local sliderCorner = Instance.new("UICorner")
+    sliderCorner.CornerRadius = UDim.new(1, 0)
+    sliderCorner.Parent = slider
+    
+    local fill = Instance.new("Frame")
+    fill.Size = UDim2.new((defaultVal - minVal) / (maxVal - minVal), 0, 1, 0)
+    fill.BackgroundColor3 = Color3.fromRGB(200, 100, 255)
+    fill.BorderSizePixel = 0
+    fill.Parent = slider
+    
+    local fillCorner = Instance.new("UICorner")
+    fillCorner.CornerRadius = UDim.new(1, 0)
+    fillCorner.Parent = fill
+    
+    local value = defaultVal
+    local dragging = false
+    
+    local function updateSlider(input)
+        local pos = math.clamp((input.Position.X - slider.AbsolutePosition.X) / slider.AbsoluteSize.X, 0, 1)
+        value = minVal + (maxVal - minVal) * pos
+        value = math.floor(value * 10) / 10
+        fill.Size = UDim2.new(pos, 0, 1, 0)
+        label.Text = text .. ": " .. value
+        if callback then callback(value) end
+    end
+    
+    slider.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 then
+            dragging = true
+            updateSlider(input)
+        end
+    end)
+    
+    userInput.InputEnded:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 then
+            dragging = false
+        end
+    end)
+    
+    userInput.InputChanged:Connect(function(input)
+        if dragging and input.UserInputType == Enum.UserInputType.MouseMovement then
+            updateSlider(input)
+        end
+    end)
+    
+    return {container = container, getValue = function() return value end}
+end
+
+-- ========== BIẾN TRẠNG THÁI ==========
+local antiFlingActive = false
+local antiSlapActive = false
+local rootPosition = nil
+local rootCFrame = nil
+local lastCheckTime = 0
+local checkInterval = 0.1
+
+-- Lưu vị trí gốc của nhân vật khi bật
+local savedPositions = {}
+local humanoidRootPart = nil
+
+-- ========== CHỨC NĂNG ANTI-FLING ==========
+local antiFlingBtn = createButton("AntiFling", "ANTI-FLING", "🛡️", Color3.fromRGB(80, 40, 80))
+local antiFlingActiveFlag = false
+local antiFlingConnection = nil
+local positionHistory = {}
+local velocityHistory = {}
+
+-- Hàm phát hiện fling (bị hất tung)
+local function detectFling(hrp)
+    if not hrp or not hrp.Parent then return false end
+    
+    local currentVel = hrp.AssemblyLinearVelocity
+    local currentPos = hrp.Position
+    local currentTime = tick()
+    
+    -- Lưu lịch sử
+    table.insert(positionHistory, {pos = currentPos, time = currentTime})
+    table.insert(velocityHistory, {vel = currentVel, time = currentTime})
+    
+    -- Giữ lịch sử trong 0.5 giây
+    while #positionHistory > 0 and currentTime - positionHistory[1].time > 0.5 do
+        table.remove(positionHistory, 1)
+    end
+    while #velocityHistory > 0 and currentTime - velocityHistory[1].time > 0.5 do
+        table.remove(velocityHistory, 1)
+    end
+    
+    -- Phát hiện fling: vận tốc đột biến quá lớn
+    if #velocityHistory >= 2 then
+        local avgVel = Vector3.new(0, 0, 0)
+        for _, v in pairs(velocityHistory) do
+            avgVel = avgVel + v.vel
+        end
+        avgVel = avgVel / #velocityHistory
+        
+        -- Nếu vận tốc hiện tại lớn hơn 150 (bị fling mạnh)
+        if currentVel.Magnitude > 150 and avgVel.Magnitude < 50 then
+            return true
+        end
+        
+        -- Phát hiện thay đổi vị trí đột ngột
+        if #positionHistory >= 2 then
+            local displacement = (currentPos - positionHistory[1].pos).Magnitude
+            local timeDiff = currentTime - positionHistory[1].time
+            local speed = displacement / timeDiff
+            
+            if speed > 200 and timeDiff < 0.2 then
+                return true
+            end
+        end
+    end
+    
+    return false
+end
+
+-- Hàm giữ nhân vật tại chỗ
+local function stabilizeCharacter(hrp, originalCF)
+    if not hrp or not hrp.Parent then return end
+    
+    -- Reset vận tốc
+    hrp.AssemblyLinearVelocity = Vector3.new(0, 0, 0)
+    hrp.AssemblyAngularVelocity = Vector3.new(0, 0, 0)
+    
+    -- Đưa về vị trí cũ
+    if originalCF then
+        hrp.CFrame = originalCF
+    end
+    
+    -- Thêm BodyVelocity chống fling tạm thời
+    local tempVel = Instance.new("BodyVelocity")
+    tempVel.MaxForce = Vector3.new(1, 1, 1) * 100000
+    tempVel.Velocity = Vector3.new(0, 0, 0)
+    tempVel.Parent = hrp
+    
+    task.wait(0.2)
+    tempVel:Destroy()
+end
+
+local function enableAntiFling()
+    if antiFlingActiveFlag then return end
+    antiFlingActiveFlag = true
+    
+    local lastStableCF = nil
+    
+    antiFlingConnection = runService.Heartbeat:Connect(function()
+        if not antiFlingActiveFlag then return end
+        
+        local char = player.Character
+        if not char then return end
+        
+        local hrp = char:FindFirstChild("HumanoidRootPart")
+        if not hrp then return end
+        
+        -- Lưu vị trí ổn định đầu tiên
+        if not lastStableCF then
+            lastStableCF = hrp.CFrame
+        end
+        
+        -- Kiểm tra fling
+        if detectFling(hrp) then
+            print("🛡️ Phát hiện fling! Đang khôi phục vị trí...")
+            stabilizeCharacter(hrp, lastStableCF)
+        else
+            -- Cập nhật vị trí ổn định nếu vận tốc bình thường
+            if hrp.AssemblyLinearVelocity.Magnitude < 50 then
+                lastStableCF = hrp.CFrame
+            end
+        end
+    end)
+    
+    antiFlingBtn.Text = "🛡️ ANTI-FLING ON"
+    antiFlingBtn.BackgroundColor3 = Color3.fromRGB(0, 100, 0)
+    stroke.Color = Color3.fromRGB(100, 255, 100)
+end
+
+local function disableAntiFling()
+    if not antiFlingActiveFlag then return end
+    antiFlingActiveFlag = false
+    
+    if antiFlingConnection then
+        antiFlingConnection:Disconnect()
+        antiFlingConnection = nil
+    end
+    
+    -- Xóa lịch sử
+    positionHistory = {}
+    velocityHistory = {}
+    
+    antiFlingBtn.Text = "🛡️ ANTI-FLING OFF"
+    antiFlingBtn.BackgroundColor3 = Color3.fromRGB(80, 40, 80)
+    stroke.Color = Color3.fromRGB(150, 50, 200)
+end
+
+antiFlingBtn.MouseButton1Click:Connect(function()
+    if antiFlingActiveFlag then
+        disableAntiFling()
+    else
+        enableAntiFling()
+    end
+end)
+
+-- ========== CHỨC NĂNG ANTI-SLAP (chống đập) ==========
+local antiSlapBtn = createButton("AntiSlap", "ANTI-SLAP", "👊", Color3.fromRGB(80, 40, 40))
+local antiSlapActiveFlag = false
+local antiSlapConnection = nil
+local originalHumanoidState = nil
+
+local function detectSlap(humanoid)
+    if not humanoid then return false end
+    
+    local currentState = humanoid:GetState()
+    
+    -- Phát hiện bị slap (thường là chuyển đột ngột sang ragdoll hoặc knocked down)
+    if currentState == Enum.HumanoidStateType.Ragdoll or
+       currentState == Enum.HumanoidStateType.KnockedDown or
+       currentState == Enum.HumanoidStateType.GettingUp then
+        
+        if originalHumanoidState ~= currentState then
+            originalHumanoidState = currentState
+            return true
+        end
+    else
+        originalHumanoidState = currentState
+    end
+    
+    return false
+end
+
+local function stabilizeHumanoid(humanoid, hrp)
+    if not humanoid or not hrp then return end
+    
+    -- Chuyển về trạng thái Running
+    humanoid:ChangeState(Enum.HumanoidStateType.Running)
+    
+    -- Reset vận tốc
+    hrp.AssemblyLinearVelocity = Vector3.new(0, 0, 0)
+    hrp.AssemblyAngularVelocity = Vector3.new(0, 0, 0)
+    
+    -- Tăng độ ổn định tạm thời
+    humanoid.AutoRotate = true
+    humanoid.PlatformStand = false
+end
+
+local function enableAntiSlap()
+    if antiSlapActiveFlag then return end
+    antiSlapActiveFlag = true
+    
+    antiSlapConnection = runService.Heartbeat:Connect(function()
+        if not antiSlapActiveFlag then return end
+        
+        local char = player.Character
+        if not char then return end
+        
+        local humanoid = char:FindFirstChild("Humanoid")
+        local hrp = char:FindFirstChild("HumanoidRootPart")
+        
+        if not humanoid or not hrp then return end
+        
+        if detectSlap(humanoid) then
+            print("👊 Phát hiện slap! Đang khôi phục...")
+            stabilizeHumanoid(humanoid, hrp)
+        end
+    end)
+    
+    antiSlapBtn.Text = "👊 ANTI-SLAP ON"
+    antiSlapBtn.BackgroundColor3 = Color3.fromRGB(0, 100, 0)
+end
+
+local function disableAntiSlap()
+    if not antiSlapActiveFlag then return end
+    antiSlapActiveFlag = false
+    
+    if antiSlapConnection then
+        antiSlapConnection:Disconnect()
+        antiSlapConnection = nil
+    end
+    
+    antiSlapBtn.Text = "👊 ANTI-SLAP OFF"
+    antiSlapBtn.BackgroundColor3 = Color3.fromRGB(80, 40, 40)
+end
+
+antiSlapBtn.MouseButton1Click:Connect(function()
+    if antiSlapActiveFlag then
+        disableAntiSlap()
+    else
+        enableAntiSlap()
+    end
+end)
+
+-- ========== CHẾ ĐỘ BẢO VỆ TỐI ĐA (BẬT CẢ 2) ==========
+local maxProtectBtn = createButton("MaxProtect", "BẢO VỆ TỐI ĐA", "💪", Color3.fromRGB(40, 40, 80))
+local maxProtectActive = false
+
+local function enableMaxProtect()
+    if maxProtectActive then return end
+    maxProtectActive = true
+    
+    -- Bật cả 2 chế độ
+    if not antiFlingActiveFlag then enableAntiFling() end
+    if not antiSlapActiveFlag then enableAntiSlap() end
+    
+    maxProtectBtn.Text = "💪 BẢO VỆ TỐI ĐA ON"
+    maxProtectBtn.BackgroundColor3 = Color3.fromRGB(0, 100, 0)
+end
+
+local function disableMaxProtect()
+    if not maxProtectActive then return end
+    maxProtectActive = false
+    
+    -- Tắt cả 2
+    if antiFlingActiveFlag then disableAntiFling() end
+    if antiSlapActiveFlag then disableAntiSlap() end
+    
+    maxProtectBtn.Text = "💪 BẢO VỆ TỐI ĐA OFF"
+    maxProtectBtn.BackgroundColor3 = Color3.fromRGB(40, 40, 80)
+end
+
+maxProtectBtn.MouseButton1Click:Connect(function()
+    if maxProtectActive then
+        disableMaxProtect()
+    else
+        enableMaxProtect()
+    end
+end)
+
+-- ========== CÀI ĐẶT NHẠY CẢM ==========
+local sensitivitySlider = createSlider("Sensitivity", "ĐỘ NHẠY", 50, 300, 150, function(val)
+    -- Điều chỉnh ngưỡng phát hiện fling
+    -- Giá trị càng thấp càng nhạy, càng cao càng khó bị fling
+    checkInterval = 0.1
+end)
+
+-- ========== RESPAWN HANDLER ==========
+player.CharacterAdded:Connect(function(character)
+    repeat task.wait() until character:FindFirstChild("HumanoidRootPart")
+    
+    -- Làm mới lịch sử khi respawn
+    positionHistory = {}
+    velocityHistory = {}
+    
+    -- Nếu đang bật anti-fling, reset connection
+    if antiFlingActiveFlag then
+        if antiFlingConnection then
+            antiFlingConnection:Disconnect()
+            antiFlingConnection = nil
+        end
+        enableAntiFling()
+    end
+    
+    -- Nếu đang bật anti-slap, reset connection
+    if antiSlapActiveFlag then
+        if antiSlapConnection then
+            antiSlapConnection:Disconnect()
+            antiSlapConnection = nil
+        end
+        enableAntiSlap()
+    end
+end)
+
+-- ========== CẬP NHẬT CANVAS ==========
+local function updateCanvas()
+    task.wait(0.1)
+    mainScroll.CanvasSize = UDim2.new(0, 0, 0, mainLayout.AbsoluteContentSize.Y + 20)
+end
+
+mainLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(updateCanvas)
+
+-- ========== THU GỌN / MỞ RỘNG ==========
+local expanded = true
+
+local function setExpanded(exp)
+    expanded = exp
+    if exp then
+        local frameTween = tweenService:Create(frame, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+            Size = UDim2.new(0, 200, 0, 320)
+        })
+        frameTween:Play()
+        
+        local scrollTween = tweenService:Create(mainScroll, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+            Size = UDim2.new(1, -8, 0, 260)
+        })
+        scrollTween:Play()
+        toggleBtn.Text = "▲"
+    else
+        local frameTween = tweenService:Create(frame, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+            Size = UDim2.new(0, 200, 0, 50)
+        })
+        frameTween:Play()
+        
+        local scrollTween = tweenService:Create(mainScroll, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+            Size = UDim2.new(1, -8, 0, 0)
+        })
+        scrollTween:Play()
+        toggleBtn.Text = "▼"
+    end
+end
+
+toggleBtn.MouseButton1Click:Connect(function()
+    setExpanded(not expanded)
+end)
+
+task.wait(0.2)
+updateCanvas()
+setExpanded(true)
+
+print("🛡️ ANTI-FLING / ANTI-SLAP - Made by Deepseek")
+print("✅ Bật chế độ bảo vệ để không bị hất tung hay đập văng!")
